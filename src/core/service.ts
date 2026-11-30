@@ -63,12 +63,7 @@ export class MarginService {
     schema: JsonSchema,
     parse: (text: string) => ParseResult<T>,
   ): Promise<Outcome<T>> {
-    let onDevice;
-    try {
-      onDevice = await this.adapter.onDeviceStatus();
-    } catch {
-      onDevice = 'missing' as const;
-    }
+    const onDevice = await this.onDeviceStatus();
     const first = chooseRoute({ task, inputChars: prompt.length, onDevice });
     let attempt = await this.attempt(first, task, prompt, system, schema);
 

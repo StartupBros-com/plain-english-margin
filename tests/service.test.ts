@@ -114,3 +114,35 @@ describe('MarginService.walkthrough', () => {
     expect(!r.ok && r.fallback.kind).toBe('rejected');
   });
 });
+
+describe('MarginService device-status fallback', () => {
+  it('reports missing status and routes both explanation modes to the cloud when the probe throws', async () => {
+    const fake = new FakeAdapter();
+    let probes = 0;
+    const service = new MarginService({
+      onDeviceStatus: async () => {
+        probes++;
+        throw new Error('fixture status failure');
+      },
+      generate: (req) => fake.generate(req),
+    });
+
+    await expect(service.onDeviceStatus()).resolves.toBe('missing');
+    expect(fake.calls).toHaveLength(0);
+
+    for (const answer of [
+      await service.explainTerm(input),
+      await service.walkthrough('The linter flagged two unused imports.'),
+    ]) {
+      expect(answer).toMatchObject({
+        ok: true,
+        via: { source: 'cloud', reason: 'no-on-device-model', simulated: true },
+      });
+    }
+    expect(probes).toBe(3);
+    expect(fake.calls.map(({ task, mode }) => [task, mode])).toEqual([
+      ['lookup', 'only-in-cloud'],
+      ['walkthrough', 'only-in-cloud'],
+    ]);
+  });
+});
