@@ -33,6 +33,9 @@ describe('SyncController', () => {
       built++;
       return Promise.resolve(new FakeRemote([]));
     });
+    expect(c.enabled).toBe(false);
+    expect(c.status).toBe('off');
+    expect(built).toBe(0);
     await c.init();
     await known.add('lockfile');
     expect(c.enabled).toBe(false);
