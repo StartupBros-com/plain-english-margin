@@ -56,4 +56,31 @@ describe('sentenceAround', () => {
     const s = t.indexOf('cache');
     expect(sentenceAround(t, s, s + 5)).toBe('The cache was stale, so I cleared it.');
   });
+
+  it('keeps the exact late occurrence, even if the word appeared earlier', () => {
+    const t = `An earlier cache was mentioned, ${'not relevant '.repeat(40)}but this browser cache matters here.`;
+    const s = t.lastIndexOf('cache');
+    const excerpt = sentenceAround(t, s, s + 5);
+    expect(excerpt).toContain('this browser cache matters here.');
+    expect(excerpt).not.toContain('earlier cache');
+    expect(excerpt.startsWith('…')).toBe(true);
+    expect(excerpt.length).toBeLessThanOrEqual(320);
+  });
+
+  it('keeps nearby context near the start of a long sentence', () => {
+    const t = `Before. The browser cache matters ${'until later '.repeat(40)}now. Next.`;
+    const s = t.indexOf('cache');
+    const excerpt = sentenceAround(t, s, s + 5);
+    expect(excerpt).toMatch(/^The browser cache matters /);
+    expect(excerpt.endsWith('…')).toBe(true);
+    expect(excerpt).not.toContain('Before.');
+    expect(excerpt.length).toBeLessThanOrEqual(320);
+  });
+
+  it('does not cut a Unicode surrogate pair at either edge', () => {
+    const t = `${'🙂'.repeat(15)}cache${'🙂'.repeat(15)}`;
+    const s = t.indexOf('cache');
+    const excerpt = sentenceAround(t, s, s + 5, 13);
+    expect(excerpt).toBe('…🙂cache🙂…');
+  });
 });
