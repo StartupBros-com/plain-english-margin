@@ -1,12 +1,12 @@
 import type { KeyValueStore, KnownTerms, Settings } from './known-terms';
-import { loadSettings, saveSettings } from './known-terms';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './known-terms';
 import { mergeTerms, sanitizeTermsForSync, type TermSync } from './sync';
 
 export type SyncStatus = 'off' | 'unavailable' | 'syncing' | 'on' | 'error';
 
 /** Ties the known-terms list to an optional remote copy. Off until the reader turns it on. */
 export class SyncController {
-  private settings: Settings = { syncEnabled: false };
+  private settings: Settings = { ...DEFAULT_SETTINGS };
   private remote: TermSync | undefined;
   private state: SyncStatus = 'off';
   private unsubscribe: (() => void) | undefined;
