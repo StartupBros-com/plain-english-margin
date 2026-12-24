@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
+import { detectTerms } from '../src/core/detect';
 import { DEFAULT_SETTINGS, KnownTerms, loadSettings, MemoryStore, normalizeTerm, saveSettings } from '../src/core/known-terms';
 
 describe('KnownTerms', () => {
   it('normalises case, spacing and backticks', () => {
     expect(normalizeTerm('  `Merge   Conflict` ')).toBe('merge conflict');
+  });
+
+  it('hides padded code selections immediately and keeps the same key after reload', async () => {
+    const store = new MemoryStore();
+    const known = new KnownTerms(store);
+    const shown = (k: KnownTerms) => detectTerms('The lockfile and ` lockfile ` need a linter.', k).map(d => d.term);
+    expect(shown(known)).toEqual(['lockfile', 'lockfile', 'linter']);
+    const saving = known.add('` Lockfile `');
+    expect(shown(known)).toEqual(['linter']);
+    await saving;
+    expect(known.list()).toEqual(['lockfile']);
+
+    const reloaded = new KnownTerms(store);
+    await reloaded.load();
+    expect(shown(reloaded)).toEqual(['linter']);
+    await reloaded.remove('`` lockfile ``');
+    expect(shown(reloaded)).toEqual(['lockfile', 'lockfile', 'linter']);
   });
 
   it('adds, answers has() case-insensitively, and removes', async () => {
@@ -22,6 +40,15 @@ describe('KnownTerms', () => {
     const b = new KnownTerms(store);
     await b.load();
     expect(b.list()).toEqual(['rebase']);
+  });
+
+  it('ignores empty wrappers even in existing lists and preserves interior punctuation', async () => {
+    const store = new MemoryStore();
+    await store.set('pem.knownTerms', ['`  `', '   ', ' ` ` A`B   C ` ` ']);
+    const known = new KnownTerms(store);
+    await known.load();
+    await known.add('`   `');
+    expect(known.list()).toEqual(['a`b c']);
   });
 
   it('tolerates junk in storage', async () => {
