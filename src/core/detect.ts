@@ -98,8 +98,14 @@ export function sentenceAround(text: string, start: number, end: number, maxChar
   const after = text.slice(end);
   const s = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n'), before.lastIndexOf('! '), before.lastIndexOf('? '));
   const aEnd = after.search(/[.!?](\s|$)|\n/);
-  const sentence = text.slice(s < 0 ? 0 : s + 1, aEnd < 0 ? text.length : end + aEnd + 1).trim();
-  return sentence.length > maxChars ? sentence.slice(0, maxChars).trimEnd() + '…' : sentence;
+  const from = s + 1;
+  const to = aEnd < 0 ? text.length : end + aEnd + 1;
+  const sentence = text.slice(from, to).trim();
+  if (sentence.length <= maxChars) return sentence;
+  // Too long: keep the part around the span, not the start, so the term's own context reaches the model.
+  const room = maxChars - 2;
+  const cut = Math.max(from, Math.min(start - Math.floor((room - (end - start)) / 2), to - room));
+  return (cut > from ? '…' : '') + text.slice(cut, cut + room).trim() + (cut + room < to ? '…' : '');
 }
 
 /** How many highlighted terms are in this text, and how many were skipped because they are known. */

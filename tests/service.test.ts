@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sentenceAround } from '../src/core/detect';
 import { FakeAdapter } from '../src/core/fake-adapter';
 import { ConfigMissingError, MarginService } from '../src/core/service';
 import type { InferenceAdapter } from '../src/core/types';
@@ -80,6 +81,25 @@ describe('MarginService.explainTerm', () => {
     await svc.explainTerm(input);
     await svc.explainTerm(input);
     expect(fake.calls).toHaveLength(1);
+  });
+
+  it('does not share a cached answer across two late uses with the same long prefix', async () => {
+    const fake = new FakeAdapter();
+    const svc = new MarginService(fake);
+    const prefix = 'Repeated background '.repeat(18);
+    const lookup = (qualifier: string) => {
+      const pageText = `${prefix}Check the ${qualifier} cache now.`;
+      const start = pageText.indexOf('cache');
+      return { term: 'cache', sentence: sentenceAround(pageText, start, start + 5), pageText };
+    };
+    const browser = lookup('browser');
+    const compiler = lookup('compiler');
+    expect((await svc.explainTerm(browser)).ok).toBe(true);
+    expect((await svc.explainTerm(compiler)).ok).toBe(true);
+    expect((await svc.explainTerm(browser)).ok).toBe(true);
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.calls[0]?.prompt).toContain('browser cache');
+    expect(fake.calls[1]?.prompt).toContain('compiler cache');
   });
 
   it('reports a missing config distinctly', async () => {
