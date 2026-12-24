@@ -98,27 +98,14 @@ export function sentenceAround(text: string, start: number, end: number, maxChar
   const after = text.slice(end);
   const s = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n'), before.lastIndexOf('! '), before.lastIndexOf('? '));
   const aEnd = after.search(/[.!?](\s|$)|\n/);
-  const sentenceStart = s + 1;
-  const sentenceEnd = aEnd < 0 ? text.length : end + aEnd + 1;
-  const sentence = text.slice(sentenceStart, sentenceEnd).trim();
+  const from = s + 1;
+  const to = aEnd < 0 ? text.length : end + aEnd + 1;
+  const sentence = text.slice(from, to).trim();
   if (sentence.length <= maxChars) return sentence;
-  if (maxChars <= 0) return '';
-
-  // Reserve room for omission marks when the anchor fits, and shift the
-  // window inward near either sentence boundary.
-  const spanLength = end - start;
-  const room = Math.min(maxChars, Math.max(spanLength, maxChars - 2));
-  const leftContext = Math.floor(Math.max(0, room - spanLength) / 2);
-  const from = Math.max(sentenceStart, Math.min(start - leftContext, sentenceEnd - room));
-  const to = from + room;
-  const excerpt = text.slice(from + Number(splitsSurrogatePair(text, from)), to - Number(splitsSurrogatePair(text, to))).trim();
-  const leading = from > sentenceStart && excerpt.length < maxChars ? '…' : '';
-  const trailing = to < sentenceEnd && excerpt.length + leading.length < maxChars ? '…' : '';
-  return leading + excerpt + trailing;
-}
-
-function splitsSurrogatePair(text: string, offset: number): boolean {
-  return (text.codePointAt(offset - 1) ?? 0) > 0xffff;
+  // Too long: keep the part around the span, not the start, so the term's own context reaches the model.
+  const room = maxChars - 2;
+  const cut = Math.max(from, Math.min(start - Math.floor((room - (end - start)) / 2), to - room));
+  return (cut > from ? '…' : '') + text.slice(cut, cut + room).trim() + (cut + room < to ? '…' : '');
 }
 
 /** How many highlighted terms are in this text, and how many were skipped because they are known. */

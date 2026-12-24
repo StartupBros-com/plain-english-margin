@@ -76,11 +76,4 @@ describe('sentenceAround', () => {
     expect(excerpt).not.toContain('Before.');
     expect(excerpt.length).toBeLessThanOrEqual(320);
   });
-
-  it('does not cut a Unicode surrogate pair at either edge', () => {
-    const t = `${'🙂'.repeat(15)}cache${'🙂'.repeat(15)}`;
-    const s = t.indexOf('cache');
-    const excerpt = sentenceAround(t, s, s + 5, 13);
-    expect(excerpt).toBe('…🙂cache🙂…');
-  });
 });

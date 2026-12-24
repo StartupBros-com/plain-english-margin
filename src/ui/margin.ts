@@ -176,22 +176,17 @@ export class Margin {
   private onSelect = (): void => {
     const sel = window.getSelection();
     const text = sel?.toString().trim() ?? '';
-    if (!sel || !sel.rangeCount || sel.isCollapsed || text.length < 2 || text.length > 60 || text.includes('\n')) return;
+    if (!sel || sel.isCollapsed || text.length < 2 || text.length > 60 || text.includes('\n')) return;
     const range = sel.getRangeAt(0);
-    const container = range.commonAncestorContainer;
-    if (!this.o.root.contains(container)) return;
-    const element = container instanceof Element ? container : container.parentElement;
-    const closestBlock = element?.closest(BLOCK);
-    const block = closestBlock && this.o.root.contains(closestBlock) ? closestBlock : this.o.root;
-    const raw = range.toString();
-    const anchorText = raw.trim();
-    if (!anchorText) return;
+    if (!this.o.root.contains(range.commonAncestorContainer)) return;
+    const rect = range.getBoundingClientRect();
+    const block = (range.commonAncestorContainer.parentElement ?? this.o.root).closest(BLOCK) ?? this.o.root;
     const before = document.createRange();
     before.selectNodeContents(block);
     before.setEnd(range.startContainer, range.startOffset);
-    const start = before.toString().length + raw.length - raw.trimStart().length;
-    const sentence = sentenceAround(block.textContent ?? '', start, start + anchorText.length);
-    void this.showCard({ term: text, sentence, rect: range.getBoundingClientRect(), anchor: undefined });
+    const start = before.toString().length;
+    const sentence = sentenceAround(block.textContent ?? '', start, start + text.length);
+    void this.showCard({ term: text, sentence, rect, anchor: undefined });
   };
 
   private async openCard(el: HTMLElement): Promise<void> {
