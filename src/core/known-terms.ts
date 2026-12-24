@@ -8,7 +8,12 @@ export interface KeyValueStore {
 export const KNOWN_KEY = 'pem.knownTerms';
 
 export function normalizeTerm(raw: string): string {
-  return raw.trim().replace(/^`+|`+$/g, '').replace(/\s+/g, ' ').toLowerCase();
+  const padding = /[\s`]/;
+  let start = 0;
+  let end = raw.length;
+  while (start < end && padding.test(raw.charAt(start))) start++;
+  while (end > start && padding.test(raw.charAt(end - 1))) end--;
+  return raw.slice(start, end).replace(/\s+/g, ' ').toLowerCase();
 }
 
 export class KnownTerms {
@@ -20,7 +25,7 @@ export class KnownTerms {
   async load(): Promise<void> {
     const raw = await this.store.get(KNOWN_KEY);
     this.terms = new Set(
-      Array.isArray(raw) ? raw.filter((t): t is string => typeof t === 'string').map(normalizeTerm) : [],
+      Array.isArray(raw) ? raw.filter((t): t is string => typeof t === 'string').map(normalizeTerm).filter(Boolean) : [],
     );
     this.emit();
   }
